@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebRTC Camera Switch with Audio</title>
+</head>
+<body>
+    <h1>WebRTC Camera Switch with Audio</h1>
+    <video id="video" width="640" height="480" autoplay></video>
+    <button id="switchCamera">Switch Camera</button>
+    <script>
+        let currentStream;
+        let currentDeviceId = null;
+        let videoElement = document.getElementById('video');
+        let switchCameraButton = document.getElementById('switchCamera');
+
+        // Function to get media stream (video and audio)
+        function getMediaStream(deviceId) {
+            const constraints = {
+                video: { deviceId: deviceId ? { exact: deviceId } : undefined },
+                audio: true  // Enable audio stream
+            };
+            navigator.mediaDevices.getUserMedia(constraints)
+                .then(function(stream) {
+                    // If a stream is already playing, stop it first
+                    if (currentStream) {
+                        currentStream.getTracks().forEach(track => track.stop());
+                    }
+                    currentStream = stream;
+                    videoElement.srcObject = stream;
+                })
+                .catch(function(error) {
+                    console.log("Error accessing the camera or audio: ", error);
+                });
+        }
+
+        // Start with the front camera by default
+        navigator.mediaDevices.enumerateDevices()
+            .then(devices => {
+                const videoDevices = devices.filter(device => device.kind === 'videoinput');
+                currentDeviceId = videoDevices[0].deviceId; // Choose the first video device (usually front camera)
+                getMediaStream(currentDeviceId);
+            });
+
+        // Switch camera function
+        switchCameraButton.onclick = function() {
+            navigator.mediaDevices.enumerateDevices()
+                .then(devices => {
+                    const videoDevices = devices.filter(device => device.kind === 'videoinput');
+                    // Find the other camera (back camera)
+                    const otherDevice = videoDevices.find(device => device.deviceId !== currentDeviceId);
+                    if (otherDevice) {
+                        currentDeviceId = otherDevice.deviceId;
+                        getMediaStream(currentDeviceId);
+                    }
+                });
+        };
+    </script>
+</body>
+</html>
